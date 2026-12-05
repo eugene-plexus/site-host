@@ -57,6 +57,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ._private_files import write_private_text
 from .file_server import COMMANDS, DESTRUCTIVE, READ_ONLY, unique_names
 
 log = logging.getLogger(__name__)
@@ -388,7 +389,7 @@ class Policy:
             # not be read with what could.
             raise PolicyUnreadable(self.problem)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        data = json.dumps(
+        text = json.dumps(
             {
                 "version": VERSION,
                 "workspaces": self.workspaces,
@@ -399,14 +400,8 @@ class Policy:
             },
             ensure_ascii=False,
             indent=2,
-        ).encode()
-        temporary = self.path.with_suffix(".tmp")
-        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, self.path)
+        )
+        write_private_text(self.path, text)
 
     # --- approved by each person's own key (J52, J67, J79) ----------------------
 
